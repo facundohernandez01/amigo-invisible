@@ -297,6 +297,7 @@ export default function SessionApp({ initial }: Props) {
           {session.status === "drawn" ? (
             <Reveal
               sessionId={session.id}
+              userUid={user.uid}
               getToken={getToken}
               onUnauthorized={() => void forceReauth()}
             />
