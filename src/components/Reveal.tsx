@@ -8,6 +8,7 @@ import type { MyAssignment, MyAssignmentResponse, WishlistItem } from '../lib/ty
 
 interface Props {
   sessionId: string;
+  userUid: string;
   getToken: () => Promise<string | null>;
   onUnauthorized?: () => void;
 }
@@ -32,12 +33,14 @@ function SafeLink({ url, children }: { url: string; children: React.ReactNode })
   );
 }
 
-export default function Reveal({ sessionId, getToken, onUnauthorized }: Props) {
+export default function Reveal({ sessionId, userUid, getToken, onUnauthorized }: Props) {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<'closed' | 'opening' | 'open'>('closed');
   const [assignment, setAssignment] = useState<MyAssignment | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
+  const cachedAssignment = useRef(false);
+  const storageKey = `amigo-invisible:assignment:${sessionId}:${userUid}`;
 
   useEffect(() => {
     mounted.current = true;
@@ -45,6 +48,33 @@ export default function Reveal({ sessionId, getToken, onUnauthorized }: Props) {
       mounted.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    // La asignación queda asociada a la sesión y al usuario para no mezclar
+    // resultados si se cambia de cuenta en el mismo navegador.
+    try {
+      const cached = window.localStorage.getItem(storageKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as MyAssignment;
+        if (parsed && typeof parsed.receiverName === 'string') {
+          cachedAssignment.current = true;
+          setAssignment(parsed);
+          setPhase('open');
+        } else {
+          window.localStorage.removeItem(storageKey);
+        }
+      }
+    } catch {
+      // Si el almacenamiento está bloqueado o el dato no es válido,
+      // el resultado se recupera normalmente desde el servidor.
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        // No-op: localStorage puede estar deshabilitado.
+      }
+    }
+    void loadRef.current(false);
+  }, [storageKey]);
 
   async function load(dramatic: boolean) {
     setError(null);
@@ -64,13 +94,19 @@ export default function Reveal({ sessionId, getToken, onUnauthorized }: Props) {
       }
       setAssignment(data.assignment);
       setPhase('open');
+      cachedAssignment.current = true;
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(data.assignment));
+      } catch {
+        // La app sigue funcionando aunque el navegador no permita guardar.
+      }
     } catch (err) {
       if (!mounted.current) return;
       if (err instanceof ApiUnauthorizedError) {
         onUnauthorized?.();
         return;
       }
-      setPhase('closed');
+      if (!cachedAssignment.current) setPhase('closed');
       setError(err instanceof Error ? err.message : 'No pudimos traer tu resultado.');
     }
   }
@@ -111,7 +147,7 @@ export default function Reveal({ sessionId, getToken, onUnauthorized }: Props) {
             >
               <LottieIcon src="/lottie/gift.json" emoji="🎁" className="mx-auto h-40 w-40" />
             </motion.div>
-            <h2 className="festive-text mt-2 text-3xl font-black sm:text-4xl">¡Tenés regalo asignado!</h2>
+            <h2 className="festive-text mt-2 text-3xl font-black sm:text-4xl">¡Ya tenés tu agasajado asignado!</h2>
             <p className="mx-auto mt-2 max-w-sm text-sm text-amber-900/80">
               Ni el mail ni el panel del admin lo saben. Solo vos podés abrir este sobre.
             </p>
@@ -123,7 +159,7 @@ export default function Reveal({ sessionId, getToken, onUnauthorized }: Props) {
               whileTap={reduced ? undefined : { scale: 0.95 }}
               className="btn-festive mt-6 w-full rounded-2xl px-6 py-4 text-lg font-black text-white"
             >
-              {phase === 'opening' ? 'Abriendo... 🎊' : '¡Abrir mi regalo! 🎁'}
+              {phase === 'opening' ? 'Abriendo... 🎊' : 'Ver quién me tocó 🎁'}
             </motion.button>
           </motion.div>
         )}
