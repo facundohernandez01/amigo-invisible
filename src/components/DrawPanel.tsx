@@ -39,7 +39,7 @@ export default function DrawPanel({ sessionId, getToken, names, onUnauthorized }
 
     try {
       const token = await getToken();
-      await apiFetch(`/api/sessions/${sessionId}/draw`, { method: 'POST', token });
+      await apiFetch(`/api/sessions/${sessionId}/draw`, { method: 'POST', token, body: {} });
       if (!mounted.current) return;
       setPhase('done');
       burst(Boolean(reduced), 'grand');
