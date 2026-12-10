@@ -14,14 +14,21 @@ import { getGoogleProvider, getWebAuth } from './firebase';
 // Lo arrancamos apenas carga el módulo en el navegador (antes de que React monte)
 // y cacheamos la promesa: StrictMode y HMR re-ejecutan effects, pero la promesa
 // es siempre la misma y conserva el resultado.
-let redirectResultPromise: Promise<UserCredential | null> | null = null;
-if (typeof window !== 'undefined') {
-  redirectResultPromise = getRedirectResult(getWebAuth()).catch(() => null);
-}
-function consumeRedirectResult(): Promise<UserCredential | null> {
-  if (!redirectResultPromise) redirectResultPromise = getRedirectResult(getWebAuth()).catch(() => null);
+// El error NO se descarta: se devuelve junto al resultado para poder mostrarlo
+// (antes un .catch(() => null) lo convertía en "sin resultado" y terminaba en
+// el mensaje genérico de redirección fallida).
+type RedirectOutcome = { result: UserCredential | null; error: unknown };
+let redirectResultPromise: Promise<RedirectOutcome> | null = null;
+function consumeRedirectResult(): Promise<RedirectOutcome> {
+  if (!redirectResultPromise) {
+    redirectResultPromise = getRedirectResult(getWebAuth()).then(
+      (result) => ({ result, error: null }),
+      (error: unknown) => ({ result: null, error }),
+    );
+  }
   return redirectResultPromise;
 }
+if (typeof window !== 'undefined') void consumeRedirectResult();
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -41,10 +48,14 @@ export function useAuth() {
     void (async () => {
       try {
         const pendingRedirect = sessionStorage.getItem('auth:redirect-pending') === '1';
-        const result = await consumeRedirectResult();
-        console.debug('[auth] redirect result:', result?.user?.email ?? 'ninguno');
-        if (result?.user) {
-          setUser(result.user);
+        const { result, error: redirectError } = await consumeRedirectResult();
+        console.debug('[auth] redirect result:', result?.user?.email ?? 'ninguno', redirectError ?? '');
+        if (redirectError) throw redirectError;
+        // currentUser cubre el caso en que Firebase ya restauró la sesión
+        // aunque el evento de redirect no haya llegado: no hay nada que reintentar.
+        const restored = result?.user ?? getWebAuth().currentUser;
+        if (restored) {
+          setUser(restored);
           setLoading(false);
           setSessionError(null);
           setRedirectFailed(false);
@@ -57,9 +68,11 @@ export function useAuth() {
         }
         sessionStorage.removeItem('auth:redirect-pending');
       } catch (err: unknown) {
+        sessionStorage.removeItem('auth:redirect-pending');
         if (active) {
+          const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
           setError(
-            err instanceof Error && err.message.includes('unauthorized-domain')
+            code === 'auth/unauthorized-domain' || (err instanceof Error && err.message.includes('unauthorized-domain'))
               ? 'Este dominio no está autorizado en Firebase (Auth → Dominios autorizados).'
               : 'No pudimos completar el ingreso con Google. Probá otra vez.',
           );
@@ -72,6 +85,9 @@ export function useAuth() {
       setUser(next);
       setLoading(false);
       if (!next) return;
+      // Si al final hay usuario, cualquier aviso de redirect fallido sobra.
+      setRedirectFailed(false);
+      setError(null);
 
       try {
         // Un usuario cacheado de otro proyecto puede tener un token que el
