@@ -1,0 +1,38 @@
+---
+import '../../styles/global.css';
+import SessionApp from '../../components/SessionApp';
+import { verifyToken } from '../../lib/server/auth';
+import { getPublicSession } from '../../lib/server/sessions';
+
+// output: server => esta página se renderiza en el servidor por cada request.
+const token = Astro.request.headers.get('authorization');
+const user = token ? await verifyToken(token) : null;
+
+let session;
+try {
+  session = await getPublicSession(Astro.params.id ?? '', user);
+} catch {
+  return Astro.redirect('/404');
+}
+---
+
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e11d2e" />
+    <meta name="description" content={`Sumate a ${session.name} y jugá al Amigo Invisible.`} />
+    <title>{session.name} 🎁 · Amigo Invisible</title>
+  </head>
+  <body class="antialiased">
+    <header class="mx-auto flex w-full max-w-2xl items-center justify-between px-3 pt-5 sm:px-5">
+      <a href="/" class="flex items-center gap-2">
+        <span class="text-2xl">🎁</span>
+        <span class="festive-text text-lg font-black">Amigo Invisible</span>
+      </a>
+      <span class="rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold text-amber-800">🎁 Edición navideña</span>
+    </header>
+    <SessionApp client:load initial={session} />
+  </body>
+</html>

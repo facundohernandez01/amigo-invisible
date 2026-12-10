@@ -1,0 +1,37 @@
+# ---------------------------------------------------------------------------
+# VARIABLES PÚBLICAS (prefijo PUBLIC_)
+# La configuración web de Firebase NO es secreta: está diseñada para viajar al
+# navegador. La seguridad real está en firestore.rules (acceso denegado al
+# cliente) y en la verificación del ID token dentro de cada serverless function.
+# ---------------------------------------------------------------------------
+PUBLIC_FIREBASE_API_KEY=
+PUBLIC_FIREBASE_AUTH_DOMAIN=facturalot-plugins
+PUBLIC_FIREBASE_PROJECT_ID=facturalot-plugins
+PUBLIC_FIREBASE_STORAGE_BUCKET=facturalot-plugins..
+PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+PUBLIC_FIREBASE_APP_ID=1:863609202185:web:
+PUBLIC_FIREBASE_MEASUREMENT_ID=G-
+
+
+
+
+# ---------------------------------------------------------------------------
+# VARIABLES DE SERVIDOR (NUNCA usar prefijo PUBLIC_, NUNCA importar desde el cliente)
+# ---------------------------------------------------------------------------
+
+# JSON de la cuenta de servicio de Firebase codificado en base64 (una sola línea).
+# Se genera con: base64 -w 0 service-account.json   (Linux)
+#           o:  base64 < service-account.json | tr -d '\n'   (macOS)
+# NUNCA lo pegues en un archivo del repo; solo en Vercel / .env local ignorado por git.
+FIREBASE_SERVICE_ACCOUNT_BASE64=
+
+# Cuenta Gmail que envía los mails (mismo usuario de la App Password).
+GMAIL_USER=facundohernandezd@gmail.com
+
+# App Password de 16 caracteres generada en myaccount.google.com/apppasswords
+# Requiere verificación en 2 pasos activada. NUNCA es tu contraseña normal.
+GMAIL_APP_PASSWORD=rccc xesd skuo cbhe
+
+# URL base de la app SIN barra final. Ejemplo: https://amigo-invisible.vercel.app
+# Se usa para armar los links que se comparten y los CTA de los emails.
+APP_URL=http://localhost:4321

@@ -1,0 +1,78 @@
+---
+import '../styles/global.css';
+import CreateSessionForm from '../components/CreateSessionForm';
+import GiftAnimation from '../components/GiftAnimation';
+---
+
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e11d2e" />
+    <meta name="description" content="Organizá tu Amigo Invisible en minutos: creá el grupo, compartí el link y descubrí quién te tocó." />
+    <title>Amigo Invisible 🎁</title>
+  </head>
+  <body class="antialiased">
+    <main class="mx-auto w-full max-w-5xl px-3 pb-16 pt-6 sm:px-6">
+      <header class="mb-8 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-3xl">🎁</span>
+          <span class="festive-text text-xl font-black">Amigo Invisible</span>
+        </div>
+        <a href="#crear" class="rounded-full bg-red-600 px-4 py-2 text-xs font-extrabold text-white shadow-lg sm:text-sm">
+          Crear grupo
+        </a>
+      </header>
+
+      <section class="grid items-center gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <div class="text-center lg:text-left">
+          <span class="badge-pulse inline-block rounded-full bg-gradient-to-r from-red-600 to-orange-500 px-4 py-1 text-xs font-black uppercase tracking-widest text-white">
+            🎁 Modo fiesta activado
+          </span>
+          <h1 class="festive-text mt-4 text-5xl font-black leading-[1.05] sm:text-6xl lg:text-7xl">
+            El amigo invisible,<br />sin vueltas.
+          </h1>
+          <p class="mx-auto mt-4 max-w-xl text-base font-semibold text-amber-900/85 sm:text-lg lg:mx-0">
+            Creás el grupo, ponés el presupuesto y mandás un link por WhatsApp.
+            Vos nunca ves las asignaciones; cada uno descubre su regalo con una explosión de confeti. 🎊
+          </p>
+          <div class="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start">
+            <span class="rounded-full bg-white/80 px-4 py-2 text-sm font-extrabold text-red-700 shadow">⚡ Listo en 2 minutos</span>
+            <span class="rounded-full bg-white/80 px-4 py-2 text-sm font-extrabold text-green-700 shadow">🔒 Solo vos ves tu regalo</span>
+            <span class="rounded-full bg-white/80 px-4 py-2 text-sm font-extrabold text-orange-700 shadow">📱 Pensado para celular</span>
+          </div>
+        </div>
+        <div class="flex justify-center">
+          <GiftAnimation client:only="react" className="h-64 w-64 drop-shadow-2xl sm:h-80 sm:w-80" />
+        </div>
+      </section>
+
+      <section id="crear" class="mt-10 scroll-mt-6">
+        <CreateSessionForm client:load />
+      </section>
+
+      <section class="mt-12 grid gap-4 sm:grid-cols-3">
+        <article class="card-festive rounded-3xl p-5">
+          <div class="text-3xl">1️</div>
+          <h2 class="mt-2 text-lg font-black text-red-700">Creá y compartí</h2>
+          <p class="mt-1 text-sm text-amber-900/80">Definís nombre, cupo y presupuesto. Te damos el link y botones para WhatsApp y mail.</p>
+        </article>
+        <article class="card-festive rounded-3xl p-5">
+          <div class="text-3xl">2️</div>
+          <h2 class="mt-2 text-lg font-black text-red-700">Cada uno se anota</h2>
+          <p class="mt-1 text-sm text-amber-900/80">Entran con Google, escriben su nombre y cargan su lista de deseos (opcional, hasta 5 ítems).</p>
+        </article>
+        <article class="card-festive rounded-3xl p-5">
+          <div class="text-3xl">3️</div>
+          <h2 class="mt-2 text-lg font-black text-red-700">Sorteo y sorpresa</h2>
+          <p class="mt-1 text-sm text-amber-900/80">Cuando se completa, apretás sortear. Cada participante abre su regalo y ve la lista de su amigo.</p>
+        </article>
+      </section>
+
+      <footer class="mt-12 text-center text-xs font-semibold text-amber-800/70">
+        Hecho con 🎁 y un montón de confeti · Amigo Invisible
+      </footer>
+    </main>
+  </body>
+</html>
