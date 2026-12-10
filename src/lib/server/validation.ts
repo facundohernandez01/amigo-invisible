@@ -4,6 +4,13 @@ export const sessionIdSchema = z
   .string()
   .regex(/^[A-Za-z0-9_-]{16,64}$/, 'ID de sesión inválido.');
 
+const amountSchema = z
+  .number({ invalid_type_error: 'El importe sugerido debe ser un número.' })
+  .finite()
+  .positive('El importe debe ser mayor a 0.')
+  .max(1_000_000_000, 'El importe es demasiado grande.')
+  .multipleOf(0.01, 'El importe admite hasta 2 decimales.');
+
 export const createSessionSchema = z.object({
   name: z.string().trim().min(3, 'El nombre del evento debe tener al menos 3 caracteres.').max(80),
   adminName: z.string().trim().min(2, 'Escribí tu nombre.').max(60).optional(),
@@ -12,11 +19,7 @@ export const createSessionSchema = z.object({
     .int()
     .min(3, 'El mínimo es 3 participantes (vos incluido).')
     .max(100, 'El máximo es 100 participantes.'),
-  suggestedAmount: z
-    .number({ invalid_type_error: 'El importe sugerido debe ser un número.' })
-    .finite()
-    .positive('El importe debe ser mayor a 0.')
-    .max(1_000_000_000, 'El importe es demasiado grande.'),
+  suggestedAmount: amountSchema,
   currency: z
     .string()
     .trim()
@@ -39,9 +42,15 @@ export const updateSessionSchema = z
       .number({ invalid_type_error: 'La cantidad de participantes debe ser un número.' })
       .int('La cantidad de participantes debe ser un número entero.')
       .min(3, 'El mínimo es 3 participantes (vos incluido).')
-      .max(100, 'El máximo es 100 participantes.'),
+      .max(100, 'El máximo es 100 participantes.')
+      .optional(),
+    suggestedAmount: amountSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (v) => v.maxParticipants !== undefined || v.suggestedAmount !== undefined,
+    'No hay cambios para guardar.',
+  );
 
 export const joinSchema = z.object({
   displayName: z

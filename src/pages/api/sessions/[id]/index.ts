@@ -15,8 +15,7 @@ export const GET = ({ request, params }: { request: Request; params: { id?: stri
     return json(session);
   });
 
-// El admin puede ajustar la capacidad después de crear la sesión, por ejemplo
-// si el grupo creció o si alguien avisó que no puede sumarse.
+// El admin puede ajustar capacidad e importe hasta que se haga el sorteo.
 export const PATCH = ({ request, params }: { request: Request; params: { id?: string } }) =>
   handle(async () => {
     const user = await requireUser(request);
@@ -35,30 +34,34 @@ export const PATCH = ({ request, params }: { request: Request; params: { id?: st
         throw new ApiError(403, 'Solo el administrador puede editar la sesión.');
       }
       if (session.status === 'drawn') {
-        throw new ApiError(409, 'No se puede cambiar la cantidad después del sorteo.');
+        throw new ApiError(409, 'No se puede editar la sesión después del sorteo.');
       }
 
       const current = Number(session.participantCount ?? 0);
-      if (input.maxParticipants < current) {
-        throw new ApiError(
-          400,
-          `Ya hay ${current} participantes anotados. Elegí un número mayor o igual.`,
-        );
+      const update: Record<string, unknown> = {};
+
+      if (input.suggestedAmount !== undefined) {
+        update.suggestedAmount = input.suggestedAmount;
       }
 
-      // Si baja el máximo hasta el cupo actual, el grupo queda completo; si lo
-      // sube, vuelve a abrirse para nuevos invitados.
-      const status = current >= input.maxParticipants ? 'full' : 'open';
-      const update: Record<string, unknown> = {
-        maxParticipants: input.maxParticipants,
-        status,
-      };
-      // Al reabrir un grupo que ya había avisado "completo", permitimos que el
-      // próximo llenado vuelva a mandar el mail al admin.
-      if (status === 'open' && session.status === 'full') update.adminNotified = false;
+      if (input.maxParticipants !== undefined) {
+        if (input.maxParticipants < current) {
+          throw new ApiError(
+            400,
+            `Ya hay ${current} participantes anotados. Elegí un número mayor o igual.`,
+          );
+        }
+        // Si baja el máximo hasta el cupo actual, el grupo queda completo; si lo
+        // sube, vuelve a abrirse para nuevos invitados.
+        const status = current >= input.maxParticipants ? 'full' : 'open';
+        update.maxParticipants = input.maxParticipants;
+        update.status = status;
+        // Al reabrir un grupo "completo", el próximo llenado vuelve a avisar al admin.
+        if (status === 'open' && session.status === 'full') update.adminNotified = false;
+      }
 
       tx.update(sessionRef, update);
-      return { maxParticipants: input.maxParticipants, participantCount: current, status };
+      return update;
     });
 
     return json({ ok: true, ...result });

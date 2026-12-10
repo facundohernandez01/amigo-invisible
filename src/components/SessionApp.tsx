@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import AdminAmount from "./AdminAmount";
 import AdminCapacity from "./AdminCapacity";
 import AuthButton from "./AuthButton";
 import DrawPanel from "./DrawPanel";
@@ -190,6 +191,17 @@ export default function SessionApp({ initial }: Props) {
           getToken={getToken}
           maxParticipants={session.maxParticipants}
           participantCount={session.participantCount}
+          onUpdated={() => void refresh()}
+          onUnauthorized={() => void forceReauth()}
+        />
+      )}
+
+      {user && session.isAdmin && session.status !== "drawn" && (
+        <AdminAmount
+          sessionId={session.id}
+          getToken={getToken}
+          amount={session.suggestedAmount}
+          currency={session.currency}
           onUpdated={() => void refresh()}
           onUnauthorized={() => void forceReauth()}
         />

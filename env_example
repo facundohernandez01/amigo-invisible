@@ -26,11 +26,11 @@ PUBLIC_FIREBASE_MEASUREMENT_ID=G-
 FIREBASE_SERVICE_ACCOUNT_BASE64=
 
 # Cuenta Gmail que envía los mails (mismo usuario de la App Password).
-GMAIL_USER=facundohernandezd@gmail.com
+GMAIL_USER=
 
 # App Password de 16 caracteres generada en myaccount.google.com/apppasswords
 # Requiere verificación en 2 pasos activada. NUNCA es tu contraseña normal.
-GMAIL_APP_PASSWORD=rccc xesd skuo cbhe
+GMAIL_APP_PASSWORD=
 
 # URL base de la app SIN barra final. Ejemplo: https://amigo-invisible.vercel.app
 # Se usa para armar los links que se comparten y los CTA de los emails.
