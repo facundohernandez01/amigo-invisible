@@ -17,7 +17,7 @@ export const createSessionSchema = z.object({
   maxParticipants: z
     .number({ invalid_type_error: 'La cantidad de participantes debe ser un número.' })
     .int()
-    .min(3, 'El mínimo es 3 participantes (vos incluido).')
+    .min(4, 'El mínimo es 4 participantes (vos incluido).').refine((value) => value % 2 === 0, 'La capacidad debe ser un número par.')
     .max(100, 'El máximo es 100 participantes.'),
   suggestedAmount: amountSchema,
   currency: z
@@ -41,7 +41,7 @@ export const updateSessionSchema = z
     maxParticipants: z
       .number({ invalid_type_error: 'La cantidad de participantes debe ser un número.' })
       .int('La cantidad de participantes debe ser un número entero.')
-      .min(3, 'El mínimo es 3 participantes (vos incluido).')
+      .min(4, 'El mínimo es 4 participantes (vos incluido).').refine((value) => value % 2 === 0, 'La capacidad debe ser un número par.')
       .max(100, 'El máximo es 100 participantes.')
       .optional(),
     suggestedAmount: amountSchema.optional(),
