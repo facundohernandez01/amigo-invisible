@@ -82,10 +82,9 @@ export default function AdminCapacity({
           <form onSubmit={(event) => void save(event)} className="flex flex-wrap items-center gap-2">
             <input
               type="number"
-              min={Math.max(4, participantCount)}
-              step={2}
+              min={Math.max(4, participantCount + (participantCount % 2))}
               max={100}
-              step={1}
+              step={2}
               value={value}
               onChange={(event) => setValue(event.target.value)}
               aria-label="Cantidad máxima de participantes"
@@ -125,7 +124,7 @@ export default function AdminCapacity({
       )}
 
       <p className="mt-2 text-xs text-amber-800/70">
-        Los lugares incluyen al admin. Si aumentás la capacidad, el grupo se reabre para más invitados.
+        El cupo incluye al admin y debe ser par. Al completarse, el sorteo se realiza automáticamente.
       </p>
     </section>
   );
