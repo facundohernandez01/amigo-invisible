@@ -1,7 +1,7 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import { ApiError, appUrl, handle, json } from '../../../../lib/server/api';
 import { requireUser } from '../../../../lib/server/auth';
-import { adminAuth, db } from '../../../../lib/server/firebase-admin';
+import { db } from '../../../../lib/server/firebase-admin';
 import { notifyParticipantDraw } from '../../../../lib/server/mailer';
 import { enforceRateLimit } from '../../../../lib/server/rate-limit';
 import { assignParticipants } from '../../../../lib/server/draw';
