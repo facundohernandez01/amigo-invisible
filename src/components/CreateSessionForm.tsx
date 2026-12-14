@@ -189,14 +189,15 @@ export default function CreateSessionForm() {
                 htmlFor="max-participants"
                 className="mb-1 block text-sm font-extrabold text-amber-900"
               >
-                Máximo de participantes (incluido vos)
+                Cupo total (número par, incluido vos)
               </label>
               <input
                 id="max-participants"
                 type="number"
                 required
-                min={3}
+                min={4}
                 max={100}
+                step={2}
                 value={maxParticipants}
                 onChange={(event) =>
                   setMaxParticipants(Number(event.target.value))
