@@ -362,7 +362,7 @@ export default function SessionApp({ initial }: Props) {
             <>
               {session.status === "open" && (
                 <p className="rounded-2xl bg-white/70 px-4 py-3 text-center text-sm font-bold text-amber-900">
-                  Como admin vas a poder sortear cuando se complete el grupo. 👀
+                  Al completarse el cupo, el sorteo se ejecutará automáticamente. 👀
                 </p>
               )}
               <ShareBox url={shareUrl} eventName={session.name} />
