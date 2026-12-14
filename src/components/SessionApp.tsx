@@ -55,6 +55,14 @@ export default function SessionApp({ initial }: Props) {
   }, [loading, refresh, user?.uid]);
 
   useEffect(() => {
+    if (loading || session.status === "drawn") return;
+    const interval = window.setInterval(() => {
+      refresh().catch(() => undefined);
+    }, 8000);
+    return () => window.clearInterval(interval);
+  }, [loading, session.status, refresh]);
+
+  useEffect(() => {
     if (user && !session.isParticipant && !joinName)
       setJoinName(user.displayName ?? "");
   }, [user, session.isParticipant, joinName]);
@@ -362,7 +370,7 @@ export default function SessionApp({ initial }: Props) {
             <>
               {session.status === "open" && (
                 <p className="rounded-2xl bg-white/70 px-4 py-3 text-center text-sm font-bold text-amber-900">
-                  Como admin vas a poder sortear cuando se complete el grupo. 👀
+                  Al completarse el cupo, el sorteo se ejecutará automáticamente. 👀
                 </p>
               )}
               <ShareBox url={shareUrl} eventName={session.name} />

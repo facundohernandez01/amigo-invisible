@@ -1,9 +1,10 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import { ApiError, appUrl, handle, json } from '../../../../lib/server/api';
 import { requireUser } from '../../../../lib/server/auth';
-import { adminAuth, db } from '../../../../lib/server/firebase-admin';
-import { notifyAdminComplete } from '../../../../lib/server/mailer';
+import { db } from '../../../../lib/server/firebase-admin';
+import { notifyParticipantDraw } from '../../../../lib/server/mailer';
 import { enforceRateLimit } from '../../../../lib/server/rate-limit';
+import { assignParticipants } from '../../../../lib/server/draw';
 import { joinSchema, parseBody, sessionIdSchema } from '../../../../lib/server/validation';
 
 export const prerender = false;
@@ -18,13 +19,11 @@ export const POST = ({ request, params }: { request: Request; params: { id?: str
     const sessionRef = db().doc(`sessions/${id}`);
     const participantRef = sessionRef.collection('participants').doc(user.uid);
 
-    // Transacción: evita superar el máximo aunque 20 personas hagan click juntas.
     const result = await db().runTransaction(async (tx) => {
       const sessionSnap = await tx.get(sessionRef);
       if (!sessionSnap.exists) throw new ApiError(404, 'No encontramos esa sesión.');
       const session = sessionSnap.data()!;
 
-      // Un mismo Google UID no puede unirse dos veces.
       if ((await tx.get(participantRef)).exists) {
         throw new ApiError(409, 'Ya estás en este grupo. ¡Relax! 🎁');
       }
@@ -41,18 +40,25 @@ export const POST = ({ request, params }: { request: Request; params: { id?: str
 
       const max = Number(session.maxParticipants);
       const current = Number(session.participantCount ?? 0);
+      if (max % 2 !== 0) {
+        throw new ApiError(409, 'Este grupo tiene un cupo impar. Pedile al administrador que lo ajuste a un número par antes de continuar.');
+      }
       if (current >= max) throw new ApiError(409, 'El grupo ya está completo. No quedan lugares.');
 
-      const nextCount = current + 1;
-      const completed = nextCount >= max;
-      const shouldNotify = completed && !session.adminNotified;
+      const existing = (await tx.get(sessionRef.collection('participants'))).docs;
+      if (existing.length !== current) {
+        throw new ApiError(409, 'Estamos verificando los participantes del grupo. Actualizá e intentá nuevamente.');
+      }
 
-      const update: Record<string, unknown> = {
-        participantCount: nextCount,
-        status: completed ? 'full' : 'open',
-      };
-      // Idempotencia del mail: la marca se escribe EN LA MISMA transacción.
-      if (shouldNotify) update.adminNotified = true;
+      const nextCount = current + 1;
+      const completed = nextCount === max;
+      const allParticipants = [
+        ...existing.map((doc) => ({
+          uid: doc.id,
+          displayName: String(doc.data()?.displayName ?? 'Participante'),
+        })),
+        { uid: user.uid, displayName: input.displayName },
+      ];
 
       tx.set(participantRef, {
         displayName: input.displayName,
@@ -61,34 +67,51 @@ export const POST = ({ request, params }: { request: Request; params: { id?: str
         wishlist: [],
         wishlistUpdatedAt: null,
       });
-      tx.update(sessionRef, update);
+
+      if (completed) assignParticipants(tx, sessionRef, allParticipants);
+
+      tx.update(sessionRef, {
+        participantCount: nextCount,
+        status: completed ? 'drawn' : 'open',
+        ...(completed ? { drawnAt: Timestamp.now() } : {}),
+      });
 
       return {
         completed,
-        shouldNotify,
-        adminUid: String(session.adminUid),
-        sessionName: String(session.name),
-        participantCount: nextCount,
+        sessionName: String(session.name ?? 'Amigo Invisible'),
+        participants: completed
+          ? [
+              ...existing.map((doc) => ({
+                uid: doc.id,
+                displayName: String(doc.data()?.displayName ?? 'Participante'),
+                email: String(doc.data()?.email ?? ''),
+                hasWishlist: Array.isArray(doc.data()?.wishlist) && doc.data()?.wishlist.length > 0,
+              })),
+              {
+                uid: user.uid,
+                displayName: input.displayName,
+                email: user.email ?? '',
+                hasWishlist: false,
+              },
+            ]
+          : [],
       };
     });
 
-    if (result.shouldNotify) {
-      // Si el mail falla se loguea (sendMail ya lo maneja) y no rompe el flujo.
-      try {
-        const admin = await adminAuth().getUser(result.adminUid);
-        if (admin.email) {
-          await notifyAdminComplete({
-            to: admin.email,
-            adminName: admin.displayName ?? 'Admin',
+    if (result.completed) {
+      await Promise.allSettled(
+        result.participants.map(async (participant) => {
+          if (!participant.email) return;
+          await notifyParticipantDraw({
+            to: participant.email,
+            displayName: participant.displayName,
             sessionName: result.sessionName,
             url: `${appUrl(request)}/s/${id}`,
-            participantCount: result.participantCount,
+            hasWishlist: participant.hasWishlist,
           });
-        }
-      } catch (error) {
-        console.error('[join] no se pudo avisar al admin:', error instanceof Error ? error.message : 'desconocido');
-      }
+        }),
+      );
     }
 
-    return json({ ok: true, completed: result.completed, status: result.completed ? 'full' : 'open' });
+    return json({ ok: true, completed: result.completed, drawn: result.completed, status: result.completed ? 'drawn' : 'open' });
   });

@@ -38,8 +38,8 @@ export default function AdminCapacity({
     event.preventDefault();
     setError(null);
     const next = Number(value);
-    if (!Number.isInteger(next) || next < 3 || next > 100) {
-      setError('Elegí un número entero entre 3 y 100.');
+    if (!Number.isInteger(next) || next < 4 || next > 100 || next % 2 !== 0) {
+      setError('Elegí un número par entre 4 y 100.');
       return;
     }
     if (next < participantCount) {
@@ -74,7 +74,7 @@ export default function AdminCapacity({
         <div>
           <h3 className="text-sm font-black uppercase tracking-wide text-amber-800">⚙️ Administración</h3>
           <p className="text-sm font-bold text-amber-900">
-            Capacidad: {participantCount} de {maxParticipants} participantes
+            Cupo par: {participantCount} de {maxParticipants} participantes
           </p>
         </div>
 
@@ -82,9 +82,9 @@ export default function AdminCapacity({
           <form onSubmit={(event) => void save(event)} className="flex flex-wrap items-center gap-2">
             <input
               type="number"
-              min={Math.max(3, participantCount)}
+              min={Math.max(4, participantCount + (participantCount % 2))}
               max={100}
-              step={1}
+              step={2}
               value={value}
               onChange={(event) => setValue(event.target.value)}
               aria-label="Cantidad máxima de participantes"
@@ -124,7 +124,7 @@ export default function AdminCapacity({
       )}
 
       <p className="mt-2 text-xs text-amber-800/70">
-        Los lugares incluyen al admin. Si aumentás la capacidad, el grupo se reabre para más invitados.
+        El cupo incluye al admin y debe ser par. Al completarse, el sorteo se realiza automáticamente.
       </p>
     </section>
   );
