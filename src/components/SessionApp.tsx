@@ -55,6 +55,14 @@ export default function SessionApp({ initial }: Props) {
   }, [loading, refresh, user?.uid]);
 
   useEffect(() => {
+    if (loading || session.status === "drawn") return;
+    const interval = window.setInterval(() => {
+      refresh().catch(() => undefined);
+    }, 8000);
+    return () => window.clearInterval(interval);
+  }, [loading, session.status, refresh]);
+
+  useEffect(() => {
     if (user && !session.isParticipant && !joinName)
       setJoinName(user.displayName ?? "");
   }, [user, session.isParticipant, joinName]);
