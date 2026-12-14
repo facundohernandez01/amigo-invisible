@@ -40,6 +40,9 @@ export const POST = ({ request, params }: { request: Request; params: { id?: str
 
       const max = Number(session.maxParticipants);
       const current = Number(session.participantCount ?? 0);
+      if (max % 2 !== 0) {
+        throw new ApiError(409, 'Este grupo tiene un cupo impar. Pedile al administrador que lo ajuste a un número par antes de continuar.');
+      }
       if (current >= max) throw new ApiError(409, 'El grupo ya está completo. No quedan lugares.');
 
       const existing = (await tx.get(sessionRef.collection('participants'))).docs;
